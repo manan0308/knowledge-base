@@ -1,0 +1,43 @@
+# Personal content — never share
+raw/inbox/*
+raw/podcasts/*
+raw/articles/*
+raw/blogs/*
+raw/notes/*
+raw/threads/*
+wiki/sources/*
+wiki/entities/*
+wiki/concepts/*
+wiki/topics/*
+wiki/debates/*
+wiki/episodes/*
+
+# Keep folder structure
+!raw/inbox/.gitkeep
+!raw/podcasts/.gitkeep
+!raw/articles/.gitkeep
+!raw/blogs/.gitkeep
+!raw/notes/.gitkeep
+!raw/threads/.gitkeep
+!wiki/sources/.gitkeep
+!wiki/entities/.gitkeep
+!wiki/concepts/.gitkeep
+!wiki/topics/.gitkeep
+!wiki/debates/.gitkeep
+!wiki/episodes/.gitkeep
+
+# Personal session state
+log.md
+HANDOFF.md
+index.md
+infographic.html
+
+# Tooling not shared in this repo
+scripts/
+requirements.txt
+
+# Obsidian config
+.obsidian/
+
+# OS
+.DS_Store
