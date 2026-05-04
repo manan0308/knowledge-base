@@ -32,9 +32,14 @@ HANDOFF.md
 index.md
 infographic.html
 
-# Tooling not shared in this repo
-scripts/
-requirements.txt
+# Secrets — local only, never commit
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
 
 # Obsidian config
 .obsidian/

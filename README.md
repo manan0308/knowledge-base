@@ -43,6 +43,29 @@ claude
 
 Claude Code automatically reads `CLAUDE.md` on startup and follows its operating instructions. That single file is what turns the agent from a generic assistant into a disciplined wiki maintainer.
 
+## Fetching sources
+
+The `scripts/` folder has a few small fetchers that drop content straight into `raw/inbox/`:
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env  # then edit .env
+
+# Pull recent posts from any Substack / RSS feed (paywalled or public)
+python3 scripts/fetch_substack.py --rss-url https://stratechery.passport.online/feed/rss/<your-token> --limit 20
+
+# Pull captions from a YouTube channel (podcast or otherwise)
+python3 scripts/fetch_youtube_captions.py --channel @DwarkeshPatel --limit 5
+
+# Or batch a list of channels (edit the array inside the script)
+./scripts/fetch_all_channels.sh 5
+
+# Or pipe arbitrary text in as a note
+pbpaste | python3 scripts/paste_ingest.py "my note title"
+```
+
+All fetchers write to `raw/inbox/`, where Claude Code picks them up on the next ingest.
+
 ## How to use it
 
 ### Ingest a new source

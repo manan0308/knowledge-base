@@ -1,0 +1,5 @@
+feedparser>=6.0
+requests>=2.31
+html2text>=2024.2.26
+youtube-transcript-api>=0.6.2
+yt-dlp>=2024.1.1
