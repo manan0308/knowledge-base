@@ -1,114 +1,68 @@
 # Knowledge Base
 
-A personal wiki inspired by [Andrej Karpathy’s LLM Wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f).
+Write notes, import transcripts and articles, and follow a claim back to its original line. The browser app opens with an empty library. You can also use the optional [Obsidian and Claude Code workflow](#work-with-obsidian-and-claude-code) for a file-based wiki inspired by [Andrej Karpathy’s LLM Wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f).
 
-Drop in a podcast transcript, article, thread or note. A coding agent uses [CLAUDE.md](CLAUDE.md) to read the source and update linked pages in an Obsidian vault. If a second guest disagrees with the first, both views stay on the topic page with links back to the original sources.
-
-## Try the example offline
-
-Use Python 3.10 or newer. The example needs no packages, account or network connection after cloning.
+## Run the browser app
 
 ```bash
 git clone https://github.com/manan0308/knowledge-base.git
 cd knowledge-base
-python3 scripts/demo.py --html demo.html
+python3 -m http.server 8090 --bind 127.0.0.1 --directory web
 ```
 
-Open `demo.html` in a browser. Search for **volunteers** or select **Door count** to trace a claim back to the original note.
+Open [the local notebook](http://127.0.0.1:8090/). Any static HTTPS host can serve the contents of `web/` under a subdirectory. Keep the rest of the checkout outside the web root. There is no backend, build step or account requirement.
 
-The demo passes three fictional library notes through the inbox importer, loads five hand-edited example pages and checks their citations. It only uses the bundled sample. To try the same files in Obsidian, run `python3 scripts/demo.py --vault ../library-example` and open the new folder as a vault.
+### Add and connect sources
 
-On a VPS, run `python3 scripts/demo.py` for a disposable check or publish **only the generated HTML file**. Keep your checkout, sources, credentials and private wiki outside the web root.
+- **New note** saves your text and optional author, date or URL. The source field is for attribution. The app never fetches the URL.
+- **Import** accepts one or more UTF-8 text files in TXT, Markdown, CSV, SRT or VTT format. You can also drop files on the page. Imported text is preserved as a read-only source. Use **Make a copy** for edits. The limit is 2 MB per text source and 30 MB for the full JSON backup.
+- **Link a source** inserts a wiki link. You can also type `[[title]]`, `[[title|label]]` or `[[title#L42]]`. Open a line number to quote that line in a new linked note. Follow **Linked from** to see backlinks. Previous titles remain valid after a rename.
+- **Search** filters titles, attribution and body text. Use ⌘ K or Ctrl K to focus it. Select a matching source to jump to the first matching line. Save from the editor with ⌘ Enter or Ctrl Enter.
+- **Ask library** ranks passages by the words in your question and shows the source and original line number for each result. Save excerpts to create a linked note. When the browser reports that its [on-device Prompt API model](https://developer.chrome.com/docs/ai/prompt-api) is already available, **Summarize on device** can draft an English answer from the displayed passages. Check the citations yourself. Search works independently of the model.
 
-## Set up your own vault
+### Privacy and backups
 
-1. Open the cloned directory as an [Obsidian](https://obsidian.md/) vault. Exclude `examples/` from search and graph views to keep the fictional pages separate.
-2. Add a note from any terminal. The importer saves the text and metadata in `raw/inbox/` and refuses to overwrite an existing note with the same date and title.
+The browser stores saved sources in IndexedDB for this site and browser profile. There is no sync between devices or automatic connection to local files. Clearing site data, losing the browser profile or closing a private session can remove your notes. This is ordinary browser storage. Other apps on the same origin and people with access to the browser profile may be able to read it. For sensitive material, use a dedicated trusted origin.
 
-   ```bash
-   printf '%s\n' 'What would make the Sunday shift easier to cover?' | python3 scripts/paste_ingest.py "Opening hours"
-   ```
+**Export** downloads a plaintext JSON backup of all saved sources. Protect it like the original documents. **Import** restores the backup locally, skips identical entries and refuses conflicting titles without overwriting existing notes. **Markdown** downloads an individual source for a file-based workflow. Embedded HTML is displayed as text in the app. Treat exported files as untrusted when opening them in other tools.
 
-3. For agent-assisted synthesis, set up [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) and run `claude` in the repo root. Check your provider’s costs and data handling before using private sources. The importer alone only saves documents.
+## Work with Obsidian and Claude Code
 
-The public repository ignores your `raw/`, `wiki/`, `index.md`, `log.md` and `.env` files. Keep a separate private backup of your work.
+For a local file-based wiki, open the cloned directory in [Obsidian](https://obsidian.md/). This is separate from the browser library. To move a note from the browser, download its Markdown and put it in `raw/inbox/`. You can also pipe text into `python3 scripts/paste_ingest.py "title"`.
 
-## Optional RSS and YouTube imports
+Start [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) from the repository root and review [CLAUDE.md](CLAUDE.md). Ask it to **classify and route inbox**, approve the destinations, then ask it to **ingest the routed files**. It uses raw documents to maintain linked source, person, organization, concept, topic and debate pages under `wiki/`. Review attribution and any disagreements before relying on them.
+
+Check the provider’s costs and data handling before giving the agent private material. Git ignores files in `raw/` and `wiki/` and personal state in `index.md`, `log.md` and `.env`. Keep separate private backups.
+
+## Optional RSS and YouTube importers
+
+Use Python 3.10 or newer. The CLI importers write to `raw/inbox/`. They connect to external services only when you run them.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m unittest discover -s tests -v
+python scripts/fetch_substack.py --help
+python scripts/fetch_youtube_captions.py --help
 ```
 
-The tests use sample responses. The following fetchers connect to the services you select and save results under `raw/inbox/`.
+For private RSS, copy `.env.example` to `.env`, add the feed URL and optional cookie together, and run `python scripts/fetch_substack.py --limit 5`. An explicit `--rss-url` skips the saved cookie. Authenticated requests require a final HTTPS URL. A cookie configured for YouTube channel listing only affects yt-dlp. Caption retrieval requires publicly accessible English captions and may be rate-limited.
+
+## Checks
 
 ```bash
-# Replace the example address with your feed
-python scripts/fetch_substack.py --rss-url https://example.substack.com/feed --limit 5
+# Node 22.7+ for local retrieval, links and backup validation
+node --test tests/library.test.mjs
 
-# Public English captions, when available
-python scripts/fetch_youtube_captions.py --channel @DwarkeshPatel --limit 3
+# Optional CLI dependencies above
+python -m unittest discover -s tests -v
 
-# Adjust the channel list in the script before running a batch
-./scripts/fetch_all_channels.sh 3
+# Requires Google Chrome and Python Playwright
+python -m pip install playwright
+python tests/browser.py
 ```
 
-For a private feed, copy `.env.example` to `.env` and fill in the feed URL and optional session cookie there. Use `python scripts/fetch_substack.py --limit 5` so the URL and cookie come from the same configuration. Supplying `--rss-url` skips the saved cookie. Authenticated requests require the final HTTPS URL and never forward the cookie to a different host.
-
-Use sources you have permission to access. YouTube may limit traffic or block caption requests from a VPS. A cookie file configured for channel listing only affects yt-dlp.
-
-## How to use it
-
-### Ingest a new source
-
-1. Drop the raw content (transcript, article, note) into `raw/inbox/`.
-2. Ask Claude Code to **"classify and route inbox"**. Review the proposed destinations. Once you approve, the agent moves each file into the right folder under `raw/` and writes its `metadata.yaml`.
-3. Ask it to **"ingest the routed files"**. It reads each source end-to-end and updates the wiki.
-
-Review the new entity, concept, topic and debate pages. Follow the citations to check who made each claim, where and when.
-
-### Ask questions
-
-Ask the agent anything about the wiki's content. It reads `index.md` to find relevant pages, drills in, and synthesizes an answer with citations. Per Rule 6 in `CLAUDE.md`, useful answers can be filed back into the wiki as new pages — nothing evaporates into chat history.
-
-## Folder structure
-
-```
-knowledge-base/
-├── CLAUDE.md           # Operating manual for the agent
-├── README.md
-├── examples/library/   # Fictional pages and preview template
-├── scripts/            # Inbox importers and offline demo
-├── index.md            # Auto-maintained catalog of all wiki pages (created on first ingest)
-├── log.md              # Append-only activity log (created on first ingest)
-├── raw/                # Immutable source documents
-│   ├── inbox/          # Drop zone for unclassified sources
-│   ├── podcasts/
-│   ├── articles/
-│   ├── blogs/
-│   ├── notes/
-│   └── threads/
-└── wiki/               # Agent-generated Obsidian pages
-    ├── sources/
-    ├── entities/
-    ├── concepts/
-    ├── topics/
-    ├── debates/
-    └── episodes/
-```
-
-## The nine rules
-
-The wiki is governed by nine non-negotiable rules in `CLAUDE.md`. The most important:
-
-- **Editor, not writer.** Every claim must trace to something a real person said in a real source. No extrapolation.
-- **Attribute everything.** Every claim includes who said it, which source, and a timestamp or section anchor.
-- **Topics are canonical, sources are accretive.** The wiki is organized by topics — every new source contributes claims into existing pages instead of creating duplicates.
-- **Flag, don't resolve.** When two credible people disagree, create a debate page with both positions cited. Never editorialize.
-
-Read `CLAUDE.md` in full before your first ingest.
+The browser tests use an isolated profile and loopback server. They cover editing, multi-source retrieval, safe text rendering, line citations, reloads, pagination, JSON recovery and Markdown downloads across desktop and mobile sizes.
 
 ## License
 

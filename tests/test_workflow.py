@@ -11,7 +11,6 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import demo
 import fetch_substack as rss
 import fetch_youtube_captions as youtube
 from paste_ingest import save_note
@@ -33,15 +32,6 @@ class InboxTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             save_note("A title", " ", self.root)
         self.assertEqual(list(self.root.iterdir()), [])
-
-    def test_curated_demo_and_missing_citation(self):
-        pages = demo.build_vault(self.root)
-        html = demo.preview(self.root, pages)
-        self.assertEqual(html.count("<article "), 5)
-        self.assertEqual(html.count("<q>"), 3)
-        pages[0].write_text(pages[0].read_text().replace("measuring-visits", "missing"))
-        with self.assertRaisesRegex(ValueError, "Broken link"):
-            demo.preview(self.root, pages)
 
     @patch.object(youtube.YouTubeTranscriptApi, "fetch", autospec=True)
     @patch.object(youtube.subprocess, "check_output")

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Knowledge Base</title>
+<link rel="icon" href="./book.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+<script data-cfasync="false" type="module" src="./app.js"></script>
+</head>
+<body>
+<header>
+  <div class="branding"><img src="./book.svg" alt="" width="36" height="36">Knowledge Base</div>
+  <nav aria-label="Workspace">
+    <button id="browse" aria-current="page"><svg><use href="#library"/></svg>Library</button>
+    <button id="ask"><svg><use href="#question"/></svg>Ask library</button>
+  </nav>
+  <div class="tools">
+    <button id="privacy" title="Storage and privacy"><svg><use href="#lock"/></svg><span>On this device</span></button>
+    <button id="backup" class="outline" title="Export all notes as JSON" disabled><svg><use href="#down"/></svg>Export</button>
+  </div>
+</header>
+<noscript>Enable JavaScript to use this local notebook.</noscript>
+<p id="error" role="alert" hidden></p>
+<div class="workspace">
+  <aside>
+    <div class="actions">
+      <button class="primary" id="new"><svg><use href="#plus"/></svg>New note</button>
+      <button id="import" class="outline"><svg><use href="#up"/></svg>Import</button>
+      <input id="files" type="file" multiple accept=".md,.markdown,.txt,.srt,.vtt,.csv,.json" hidden>
+    </div>
+    <label class="search"><svg><use href="#glass"/></svg>
+      <input id="filter" placeholder="Search your library" type="search" autocomplete="off" aria-label="Search your library">
+      <kbd>⌘ K</kbd>
+    </label>
+    <div class="collection"><h2 id="count">All sources</h2><button id="sort" aria-label="Change sort order">Recent</button></div>
+    <div id="list" aria-label="Sources"></div>
+    <div id="drop">
+      <svg class="folder" viewBox="0 0 76 65" fill="none" aria-hidden="true">
+        <path d="M9 17h21l6 6h32v33H9z" fill="#8eac9c" stroke="currentColor" stroke-width="1.5"/>
+        <g transform="rotate(-10 35 30)"><rect x="18" y="9" width="35" height="40" rx="2" fill="#fbf9f2" stroke="currentColor" stroke-width="1.5"/><path d="M24 16h22M24 21h20" stroke="#8eac9c"/></g>
+        <rect x="27" y="15" width="34" height="39" rx="2" fill="#fffdfa" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M33 22h17m-17 5h22" stroke="#8eac9c"/>
+        <path d="M5 32h66l-4 23a3 3 0 0 1-3 2H12a3 3 0 0 1-3-2z" fill="#d5e7d8" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M32 40h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <button id="choose">Drop files here or <u>browse</u></button>
+      <span>TXT, Markdown, CSV, SRT, VTT<br>or a JSON backup</span>
+    </div>
+  </aside>
+  <main id="main">
+    <section id="editor" aria-label="Note editor">
+      <div class="heading"><h2 id="editLabel">New note</h2><button id="cancel" hidden>Cancel</button></div>
+      <form id="write" autocomplete="off">
+        <input id="title" aria-label="Note title" placeholder="Untitled note" maxlength="180" required>
+        <label class="metadata"><svg><use href="#linkIcon"/></svg>
+          <input id="byline" type="text" placeholder="Author, date or source URL (optional)" aria-label="Source details" maxlength="600">
+        </label>
+        <textarea id="body" aria-label="Note text" placeholder="Write a note or paste a transcript, article or other text…" required></textarea>
+        <div class="editorFoot">
+          <button type="button" id="link" class="outline"><svg><use href="#linkIcon"/></svg>Link a source</button>
+          <span id="words">0 words</span>
+          <button type="submit" class="primary" id="save">Save note</button>
+        </div>
+      </form>
+      <div class="tip" id="hint">Link two notes with <code>[[title]]</code>. Each note will show which other notes refer to it.</div>
+    </section>
+    <section id="reader" aria-label="Reading pane" hidden>
+      <div class="heading">
+        <h2 id="kind"></h2>
+        <div class="row">
+          <button id="edit">Edit</button>
+          <button id="markdown"><svg><use href="#down"/></svg>Markdown</button>
+          <button id="delete" class="danger">Delete</button>
+        </div>
+      </div>
+      <h1 id="readTitle"></h1>
+      <div id="details"></div>
+      <div id="passages"></div>
+      <div id="references"><h2>Linked from</h2><div id="inbound"></div></div>
+    </section>
+    <section id="questions" hidden>
+      <h2>Ask library</h2>
+      <h1>What do you want to find?</h1>
+      <form id="query" autocomplete="off">
+        <input id="prompt" aria-label="Your question" placeholder="Ask about your notes and files" maxlength="360" required>
+        <button class="primary" id="submit">Find answers</button>
+      </form>
+      <p class="tip" id="mode"></p>
+      <div id="answers" aria-live="polite"></div>
+    </section>
+  </main>
+</div>
+<dialog id="modal" aria-labelledby="modalTitle">
+  <h3 id="modalTitle"></h3>
+  <div id="modalBody"></div>
+  <div class="row"><button id="close" class="outline">Close</button><button id="ok" class="primary">Continue</button></div>
+</dialog>
+<div id="notice" role="status" hidden></div>
+<svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+  <symbol id="library" viewBox="0 0 24 24"><path d="M4 4v16M9 4v16m5-15 5 15"/></symbol>
+  <symbol id="question" viewBox="0 0 24 24"><path d="M7 17H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16q2 0 2 2v9q0 2-2 2h-8l-5 4zM7 9h10m-10 4h6"/></symbol>
+  <symbol id="glass" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16m-8-8h16"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="linkIcon" viewBox="0 0 24 24"><path d="m9 15 6-6m-5-1 3-3a4 4 0 1 1 6 6l-3 3m-2 2-3 3a4 4 0 1 1-6-6l3-3"/></symbol>
+</svg>
+</body>
+</html>

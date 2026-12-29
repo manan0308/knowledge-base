@@ -17,7 +17,7 @@ infographic.html
 .env.*
 !.env.example
 *cookies*.txt
-/demo.html
+/knowledge-base-*.json
 
 # Python
 __pycache__/
