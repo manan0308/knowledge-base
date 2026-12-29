@@ -63,6 +63,7 @@ function resetAnswers() {
 }
 
 function show(id) {
+  $('notice').hidden = true;
   warn();
   for (const panel of ['editor','reader','questions']) $(panel).hidden = panel !== id;
   $('browse').removeAttribute('aria-current');
@@ -73,9 +74,17 @@ function show(id) {
 }
 
 function focusMain() {
-  if (matchMedia('(max-width:800px)').matches) $('main').scrollIntoView({block:'start'});
+  if (matchMedia('(max-width:700px)').matches) $('main').scrollIntoView({block:'start'});
   else window.scrollTo(0,0);
 }
+
+function foldList(folded) {
+  $('fold').textContent = folded ? 'Show' : 'Hide';
+  $('fold').setAttribute('aria-label',folded ? 'Show source list' : 'Hide source list');
+  $('fold').setAttribute('aria-expanded',String(!folded));
+  $('list').classList.toggle('folded',folded);
+}
+$('fold').onclick = () => foldList(!$('list').classList.contains('folded'));
 
 function renderList() {
   const q = key($('filter').value);
@@ -85,6 +94,9 @@ function renderList() {
   $('count').textContent = (q ? 'Matches' : 'All sources') + ' · ' + notes.length;
   $('sort').textContent = alphabetical ? 'A to Z' : 'Recent';
   $('sort').disabled = notes.length < 2;
+  $('sort').setAttribute('aria-label',alphabetical ? 'Sort by most recent' : 'Sort alphabetically');
+  $('fold').disabled = notes.length === 0;
+  if (!notes.length) foldList(false);
   $('drop').classList.toggle('compact',!!vault.notes.length);
   $('backup').disabled = !vault.notes.length;
   if (!notes.length && q) $('list').append(make('p','No matches. Try a shorter phrase.','tip'));
@@ -162,6 +174,7 @@ function read(note,number,start=0) {
       $('body').focus();
     },'number');
     numberBtn.title = 'Quote line ' + line.number + ' in a new note';
+    numberBtn.setAttribute('aria-label',numberBtn.title);
     const text = make('p');
     let offset = 0;
     for (const match of line.text.matchAll(wiki)) {
@@ -187,6 +200,10 @@ function read(note,number,start=0) {
   const sources = backlinks(vault.notes,note);
   $('inbound').replaceChildren(...sources.map(n => button(n.title,() => read(n))));
   if (!sources.length) $('inbound').append(make('span','No other notes link here yet.','tip'));
+  // Return focus to the document and dismiss a phone's search keyboard.
+  if (highlight || $('filter') === document.activeElement || document.activeElement?.closest('aside')) {
+    (highlight?.querySelector('.number') || $('readTitle')).focus({preventScroll:true});
+  }
   if (highlight) highlight.scrollIntoView({block:'center'});
   else {
     focusMain();
@@ -256,7 +273,34 @@ $('delete').onclick = () => {
 };
 $('cancel').onclick = () => guard(home);
 $('browse').onclick = () => { if (asking()) home(); };
-$('filter').oninput = () => { if (vault) renderList(); };
+$('filter').oninput = () => {
+  foldList(false);
+  if (vault) renderList();
+};
+$('filter').onkeydown = event => {
+  if (event.isComposing || !vault) return;
+  const first = $('list').querySelector('button');
+  if (!first || !['Enter','ArrowDown'].includes(event.key)) return;
+  event.preventDefault();
+  foldList(false);
+  if (event.key === 'Enter') first.click();
+  else first.focus();
+};
+$('list').onkeydown = event => {
+  if (!['ArrowDown','ArrowUp','Escape'].includes(event.key)) return;
+  event.preventDefault();
+  if (event.key === 'ArrowDown') event.target.nextElementSibling?.focus();
+  else if (event.key === 'ArrowUp') (event.target.previousElementSibling || $('filter')).focus();
+  else $('filter').focus();
+};
+for (const [field,next] of [['title','byline'],['byline','body']]) {
+  $(field).onkeydown = event => {
+    if (event.key === 'Enter' && !event.isComposing && !event.metaKey && !event.ctrlKey) {
+      event.preventDefault();
+      $(next).focus();
+    }
+  };
+}
 $('sort').onclick = () => { if (vault) { alphabetical = !alphabetical; renderList(); } };
 $('link').onclick = () => {
   const choices = vault.notes.filter(n => n !== draft);
@@ -415,6 +459,7 @@ async function synthesize(question,hits,btn,panel) {
 $('query').onsubmit = event => {
   event.preventDefault();
   const q = $('prompt').value.trim();
+  if (matchMedia('(pointer:coarse)').matches) $('prompt').blur();
   if (!vault?.notes.length) return;
   resetAnswers();
   const hits = findPassages(vault.notes,q);
@@ -445,7 +490,7 @@ window.addEventListener('beforeunload',event => {
   if (dirty() || busy) { event.preventDefault(); event.returnValue = true; }
 });
 document.addEventListener('keydown',event => {
-  if ($('modal').open || (!event.ctrlKey && !event.metaKey)) return;
+  if ($('modal').open || event.isComposing || event.repeat || (!event.ctrlKey && !event.metaKey)) return;
   if (event.key.toLowerCase()==='k') {
     event.preventDefault();
     $('filter').focus();

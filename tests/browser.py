@@ -17,7 +17,9 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 def check(browser, target, width, height, tmp):
-    context = browser.new_context(viewport={"width":width,"height":height}, accept_downloads=True)
+    mobile = width <= 768
+    context = browser.new_context(viewport={"width":width,"height":height}, accept_downloads=True,
+                                  is_mobile=mobile, has_touch=mobile)
     page = context.new_page()
     errors = []
     external = []
@@ -36,10 +38,18 @@ def check(browser, target, width, height, tmp):
     page.goto(target)
     page.locator("#count").get_by_text("All sources · 0").wait_for(state="attached")
     snap("empty")
+    if mobile:
+        for control in ["privacy","backup","new","import","filter","title","byline","link","save"]:
+            box = page.locator("#"+control).bounding_box()
+            assert min(box["width"],box["height"]) >= 44, (control,box)
     page.fill("#title","Library workflow")
+    page.locator("#title").press("Enter")
+    assert page.locator("#byline").evaluate("el => document.activeElement === el")
     page.fill("#byline","Knowledge Base README")
+    page.locator("#byline").press("Enter")
+    assert page.locator("#body").evaluate("el => document.activeElement === el")
     page.fill("#body","A source needs a citation.\nUse the inbox for transcripts.\n[[Operating manual]]")
-    page.click("#save")
+    page.locator("#body").press("Control+Enter")
     page.get_by_role("heading",name="Library workflow").wait_for()
     assert page.locator("button.orphan").count() == 1
     raw = "Notes must cite the original source.\nThe inbox stores the original transcript.\n<img src='invalid' onerror='alert(1)'>"
@@ -58,9 +68,17 @@ def check(browser, target, width, height, tmp):
     page.get_by_role("heading",name="Updated workflow").wait_for()
     page.locator("#passages button.cite").click()
     assert page.locator("#inbound button").inner_text()=="Updated workflow"
-    page.fill("#filter","TRANSCRIPTS")
+    if width <= 700:
+        page.tap("#fold")
+        assert not page.locator("#list").is_visible()
+    page.keyboard.press("Control+k")
+    page.keyboard.insert_text("TRANSCRIPTS")
+    assert page.locator("#list").is_visible()
     assert page.locator("#list .item").count()==1
-    page.locator("#list .item").click()
+    page.locator("#filter").press("ArrowDown")
+    assert page.locator("#list button").evaluate("el => document.activeElement === el")
+    page.keyboard.press("Escape")
+    page.locator("#filter").press("Enter")
     assert "inbox" in page.locator(".highlight").inner_text()
     page.fill("#filter","")
     page.click("#ask")
@@ -163,7 +181,7 @@ if __name__ == "__main__":
     Thread(target=server.serve_forever, daemon=True).start()
     with TemporaryDirectory() as tmp, sync_playwright() as engine:
         browser = engine.chromium.launch(channel=os.environ.get("KB_BROWSER","chrome"))
-        for w,h in [(1366,860),(390,844),(320,700)]:
+        for w,h in [(1366,860),(390,844),(320,700),(768,900)]:
             check(browser,f"http://127.0.0.1:{server.server_port}/",w,h,tmp)
         browser.close()
     server.shutdown()
