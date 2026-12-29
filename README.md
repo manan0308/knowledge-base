@@ -1,84 +1,73 @@
 # Knowledge Base
 
-A personal LLM-maintained wiki, inspired by [Andrej Karpathy's LLM Wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f).
+A personal wiki inspired by [Andrej Karpathy’s LLM Wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f).
 
-You drop raw sources in — podcast transcripts, articles, blog posts, threads, notes — and a coding agent (Claude Code) reads them, builds an interlinked Obsidian vault, and keeps it current as you add more sources.
+Drop in a podcast transcript, article, thread or note. A coding agent uses [CLAUDE.md](CLAUDE.md) to read the source and update linked pages in an Obsidian vault. If a second guest disagrees with the first, both views stay on the topic page with links back to the original sources.
 
-The wiki becomes a persistent, compounding artifact. Each page reads less like a summary and more like a Wikipedia article — synthesised across dozens of sources, with multiple points of view stacked side by side.
+## Try the example offline
 
-## How it works
-
-Three layers:
-
-1. **`raw/`** — immutable source documents. The agent reads from here but never modifies.
-2. **`wiki/`** — the agent-generated Obsidian vault. Entity, concept, topic, debate, and episode pages with full citations.
-3. **`CLAUDE.md`** — the operating manual. Tells the agent how to ingest sources, structure pages, and maintain the wiki.
-
-## Setup
-
-### Prerequisites
-
-- [Obsidian](https://obsidian.md/) — for browsing the vault
-- [Claude Code](https://docs.claude.com/en/docs/claude-code/overview)
-
-### Install
+Use Python 3.10 or newer. The example needs no packages, account or network connection after cloning.
 
 ```bash
-git clone https://github.com/<your-username>/knowledge-base.git
+git clone https://github.com/manan0308/knowledge-base.git
 cd knowledge-base
+python3 scripts/demo.py --html demo.html
 ```
 
-### Open in Obsidian
+Open `demo.html` in a browser. Search for **volunteers** or select **Door count** to trace a claim back to the original note.
 
-1. Launch Obsidian → **Open folder as vault** → select this directory.
-2. The `wiki/` folder is what you'll mostly browse. Use the graph view to see how everything connects.
+The demo passes three fictional library notes through the inbox importer, loads five hand-edited example pages and checks their citations. It only uses the bundled sample. To try the same files in Obsidian, run `python3 scripts/demo.py --vault ../library-example` and open the new folder as a vault.
 
-### Wire up Claude Code
+On a VPS, run `python3 scripts/demo.py` for a disposable check or publish **only the generated HTML file**. Keep your checkout, sources, credentials and private wiki outside the web root.
 
-From the repo root, launch Claude Code:
+## Set up your own vault
+
+1. Open the cloned directory as an [Obsidian](https://obsidian.md/) vault. Exclude `examples/` from search and graph views to keep the fictional pages separate.
+2. Add a note from any terminal. The importer saves the text and metadata in `raw/inbox/` and refuses to overwrite an existing note with the same date and title.
+
+   ```bash
+   printf '%s\n' 'What would make the Sunday shift easier to cover?' | python3 scripts/paste_ingest.py "Opening hours"
+   ```
+
+3. For agent-assisted synthesis, set up [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) and run `claude` in the repo root. Check your provider’s costs and data handling before using private sources. The importer alone only saves documents.
+
+The public repository ignores your `raw/`, `wiki/`, `index.md`, `log.md` and `.env` files. Keep a separate private backup of your work.
+
+## Optional RSS and YouTube imports
 
 ```bash
-claude
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
 ```
 
-Claude Code automatically reads `CLAUDE.md` on startup and follows its operating instructions. That single file is what turns the agent from a generic assistant into a disciplined wiki maintainer.
-
-## Fetching sources
-
-The `scripts/` folder has a few small fetchers that drop content straight into `raw/inbox/`:
+The tests use sample responses. The following fetchers connect to the services you select and save results under `raw/inbox/`.
 
 ```bash
-pip install -r requirements.txt
-cp .env.example .env  # then edit .env
+# Replace the example address with your feed
+python scripts/fetch_substack.py --rss-url https://example.substack.com/feed --limit 5
 
-# Pull recent posts from any Substack / RSS feed (paywalled or public)
-python3 scripts/fetch_substack.py --rss-url https://stratechery.passport.online/feed/rss/<your-token> --limit 20
+# Public English captions, when available
+python scripts/fetch_youtube_captions.py --channel @DwarkeshPatel --limit 3
 
-# Pull captions from a YouTube channel (podcast or otherwise)
-python3 scripts/fetch_youtube_captions.py --channel @DwarkeshPatel --limit 5
-
-# Or batch a list of channels (edit the array inside the script)
-./scripts/fetch_all_channels.sh 5
-
-# Or pipe arbitrary text in as a note
-pbpaste | python3 scripts/paste_ingest.py "my note title"
+# Adjust the channel list in the script before running a batch
+./scripts/fetch_all_channels.sh 3
 ```
 
-All fetchers write to `raw/inbox/`, where Claude Code picks them up on the next ingest.
+For a private feed, copy `.env.example` to `.env` and fill in the feed URL and optional session cookie there. Use `python scripts/fetch_substack.py --limit 5` so the URL and cookie come from the same configuration. Supplying `--rss-url` skips the saved cookie. Authenticated requests require the final HTTPS URL and never forward the cookie to a different host.
+
+Use sources you have permission to access. YouTube may limit traffic or block caption requests from a VPS. A cookie file configured for channel listing only affects yt-dlp.
 
 ## How to use it
 
 ### Ingest a new source
 
 1. Drop the raw content (transcript, article, note) into `raw/inbox/`.
-2. In Claude Code, say: **"classify and route inbox"** — the agent moves each file to the correct folder under `raw/` and writes its `metadata.yaml`.
-3. Then say: **"ingest the routed files"** — the agent reads each source end-to-end and updates the wiki.
+2. Ask Claude Code to **"classify and route inbox"**. Review the proposed destinations. Once you approve, the agent moves each file into the right folder under `raw/` and writes its `metadata.yaml`.
+3. Ask it to **"ingest the routed files"**. It reads each source end-to-end and updates the wiki.
 
-The agent will:
-- Create or update entity pages (people + orgs)
-- Create or update concept and topic pages
-- Detect debates between named people and create debate pages
-- Append every claim with full attribution (who said it, where, timestamp)
+Review the new entity, concept, topic and debate pages. Follow the citations to check who made each claim, where and when.
 
 ### Ask questions
 
@@ -90,6 +79,8 @@ Ask the agent anything about the wiki's content. It reads `index.md` to find rel
 knowledge-base/
 ├── CLAUDE.md           # Operating manual for the agent
 ├── README.md
+├── examples/library/   # Fictional pages and preview template
+├── scripts/            # Inbox importers and offline demo
 ├── index.md            # Auto-maintained catalog of all wiki pages (created on first ingest)
 ├── log.md              # Append-only activity log (created on first ingest)
 ├── raw/                # Immutable source documents

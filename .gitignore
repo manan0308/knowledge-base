@@ -1,30 +1,10 @@
-# Personal content — never share
-raw/inbox/*
-raw/podcasts/*
-raw/articles/*
-raw/blogs/*
-raw/notes/*
-raw/threads/*
-wiki/sources/*
-wiki/entities/*
-wiki/concepts/*
-wiki/topics/*
-wiki/debates/*
-wiki/episodes/*
-
-# Keep folder structure
-!raw/inbox/.gitkeep
-!raw/podcasts/.gitkeep
-!raw/articles/.gitkeep
-!raw/blogs/.gitkeep
-!raw/notes/.gitkeep
-!raw/threads/.gitkeep
-!wiki/sources/.gitkeep
-!wiki/entities/.gitkeep
-!wiki/concepts/.gitkeep
-!wiki/topics/.gitkeep
-!wiki/debates/.gitkeep
-!wiki/episodes/.gitkeep
+# Keep the scaffold while ignoring every personal file in the vault.
+/raw/**
+!/raw/*/
+!/raw/*/.gitkeep
+/wiki/**
+!/wiki/*/
+!/wiki/*/.gitkeep
 
 # Personal session state
 log.md
@@ -34,6 +14,10 @@ infographic.html
 
 # Secrets — local only, never commit
 .env
+.env.*
+!.env.example
+*cookies*.txt
+/demo.html
 
 # Python
 __pycache__/

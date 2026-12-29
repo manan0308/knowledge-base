@@ -19,10 +19,13 @@ CHANNELS=(
 
 LIMIT="${1:-5}"
 
+status=0
 for ch in "${CHANNELS[@]}"; do
     echo ""
     echo "=== Fetching $ch (limit $LIMIT) ==="
     if ! python3 fetch_youtube_captions.py --channel "$ch" --limit "$LIMIT"; then
-        echo "skipping $ch (failed — likely rate-limited)"
+        echo "Some videos failed for $ch. See the messages above." >&2
+        status=1
     fi
 done
+exit "$status"
