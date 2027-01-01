@@ -1,8 +1,22 @@
 # Knowledge Base
 
-**[Open Knowledge Base](https://www.mananagarwal.in/ai-tinkering/knowledge-base/)** · [All apps](https://www.mananagarwal.in/apps/)
+[Run locally](#run-locally) · [File-based wiki](#optional-file-based-wiki) · [More projects](https://www.mananagarwal.in/ai-tinkering/)
 
-Keep notes, articles and transcripts together. Search for a claim, jump to the line it came from and save the evidence in a linked note. The hosted app starts empty and works without an account, model or API key.
+Keep notes, articles and transcripts together. Search for a claim, jump to the line it came from and save the evidence in a linked note. The local notebook starts empty and works without an account, model or API key.
+
+## Run locally
+
+Use Git and Python 3. The browser app needs no additional packages or build step.
+
+```sh
+git clone https://github.com/manan0308/knowledge-base.git
+cd knowledge-base
+python3 -m http.server 8073 --bind 127.0.0.1 --directory web
+```
+
+Open [the local notebook](http://127.0.0.1:8073/). If you already have a JSON backup, choose **Import** to restore it. Stop the server with Ctrl+C. To return to this library, run the last command again and use the same browser profile, address and port.
+
+For static hosting, serve only the contents of [web/](web/) under any HTTPS subdirectory. Keep the rest of the checkout outside the public web root.
 
 ## Build your first connection
 
@@ -35,20 +49,6 @@ When a compatible browser already has its [on-device Prompt API model](https://d
 Saved sources live in IndexedDB for this website and browser profile. They do not sync across devices. Clearing site data or closing a private window can erase them. Others using this profile and other apps on the same origin may have access. Use a dedicated trusted origin for sensitive material.
 
 **Import** restores a JSON backup, skips identical entries and stops on a conflicting title without overwriting your current library. Restore in a fresh profile if you need to compare two versions. The full backup is limited to 30 MB. Protect exported files like the original documents.
-
-## Run locally
-
-Use Git and Python 3. The browser app needs no additional packages or build step.
-
-```sh
-git clone https://github.com/manan0308/knowledge-base.git
-cd knowledge-base
-python3 -m http.server 8090 --bind 127.0.0.1 --directory web
-```
-
-Open [the local notebook](http://127.0.0.1:8090/). It starts with a separate library. To move your saved sources, export from the hosted app and import the backup locally.
-
-For static hosting, serve only the contents of [web/](web/) under any HTTPS subdirectory. Keep the rest of the checkout outside the public web root.
 
 ## Optional file-based wiki
 
